@@ -774,9 +774,9 @@ vector<int> Tokenizer::bpeEncode(const string& text)
 
 string Tokenizer::decode(const vector<int>& token_ids)
 {
+    string output;
     string byte_text;
 
-    // Step 1: Convert token IDs into ByteLevel symbols
     for (int id : token_ids)
     {
         auto it = decoder.find(id);
@@ -784,15 +784,38 @@ string Tokenizer::decode(const vector<int>& token_ids)
         if (it == decoder.end())
         {
             throw runtime_error(
-                "Token ID not found in decoder: " + to_string(id)
+                "Token ID not found: " + to_string(id)
             );
         }
 
-        byte_text += it->second;
+        const string& token = it->second;
+
+        // Is this a special token?
+        if (special_tokens.find(token) != special_tokens.end())
+        {
+            // Decode accumulated ordinary tokens.
+            if (!byte_text.empty())
+            {
+                output += byteLevelDecode(byte_text);
+                byte_text.clear();
+            }
+
+            // Append special token directly.
+            output += token;
+        }
+        else
+        {
+            byte_text += token;
+        }
     }
 
-    // Step 2: Convert ByteLevel symbols back to original UTF-8 bytes
-    return byteLevelDecode(byte_text);
+    // Decode remaining ordinary tokens.
+    if (!byte_text.empty())
+    {
+        output += byteLevelDecode(byte_text);
+    }
+
+    return output;
 }
 
 string Tokenizer::normalizeNFC(const string& text)
@@ -826,4 +849,83 @@ string Tokenizer::normalizeNFC(const string& text)
     normalized.toUTF8String(output);
 
     return output;
+}
+
+vector<int> Tokenizer::encode(const string& text)
+{
+    vector<int> token_ids;
+
+    // Processes ordinary text through NFC -> Regex -> BPE
+    auto process_normal_text = [&](const string& normal_text)
+    {
+        if (normal_text.empty())
+            return;
+
+        // Step 1: NFC normalization
+        string normalized = normalizeNFC(normal_text);
+
+        // Step 2: Regex pre-tokenization
+        vector<string> pieces = preTokenize(normalized);
+
+        // Step 3: ByteLevel + BPE
+        for (const auto& piece : pieces)
+        {
+            vector<int> ids = bpeEncode(piece);
+
+            token_ids.insert(
+                token_ids.end(),
+                ids.begin(),
+                ids.end()
+            );
+        }
+    };
+
+    size_t i = 0;
+    size_t normal_start = 0;
+
+    while (i < text.size())
+    {
+        string matched_token;
+        int matched_id = -1;
+
+        // Find the longest special token matching at this position.
+        for (const auto& entry : special_tokens)
+        {
+            const string& token = entry.first;
+
+            if (token.empty())
+                continue;
+
+            if (token.size() > matched_token.size() &&
+                i + token.size() <= text.size() &&
+                text.compare(i, token.size(), token) == 0)
+            {
+                matched_token = token;
+                matched_id = entry.second;
+            }
+        }
+
+        if (matched_id != -1)
+        {
+            // Process ordinary text before the special token.
+            process_normal_text(
+                text.substr(normal_start, i - normal_start)
+            );
+
+            // Append special token ID directly.
+            token_ids.push_back(matched_id);
+
+            i += matched_token.size();
+            normal_start = i;
+        }
+        else
+        {
+            ++i;
+        }
+    }
+
+    // Process remaining ordinary text.
+    process_normal_text(text.substr(normal_start));
+
+    return token_ids;
 }

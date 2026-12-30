@@ -26,3 +26,19 @@ target_link_libraries(tokenizer PRIVATE
     ICU::uc
     ${PCRE2_8_LIBRARY}
 )
+
+add_executable(model_test
+    src/cppF/model/main.cpp
+    src/cppF/model/model.cpp
+    src/cppF/embedding/embedding.cpp
+)
+
+target_include_directories(model_test PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/cppF/model
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/cppF/embedding
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/cppF/tensor
+)
+
+target_link_libraries(model_test PRIVATE
+    nlohmann_json::nlohmann_json
+)

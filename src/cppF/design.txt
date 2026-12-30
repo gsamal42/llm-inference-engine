@@ -1,0 +1,25 @@
+llm_project/
+│
+├── embedding/
+│   ├── embedding.hpp
+│   └── embedding.cpp
+│
+├── inference/
+│   ├── inference_base.hpp
+│   ├── inference_base.cpp
+│   ├── prefill.hpp
+│   ├── prefill.cpp
+│   ├── decode.hpp
+│   └── decode.cpp
+│
+├── cache/
+│   ├── kv_cache.hpp
+│   └── kv_cache.cpp
+│
+├── model/
+│   ├── model.hpp
+│   └── model.cpp
+│
+└── tensor/
+    ├── tensor.hpp
+    └── tensor.cpp
