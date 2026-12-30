@@ -1,0 +1,40 @@
+# Model weights and caches (never commit large weights)
+model/
+*.safetensors
+*.bin
+*.gguf
+*.pt
+*.pth
+.cache/
+
+# Build outputs
+build/
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.out
+*.exe
+src/cppF/tokenizer/tokenizer
+
+# OS / Windows-WSL / backup artifacts
+*:Zone.Identifier
+* - Copy.*
+*.bak
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# IDE settings
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+inf_env/
